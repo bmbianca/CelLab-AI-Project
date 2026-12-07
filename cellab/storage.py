@@ -1,5 +1,5 @@
 """Persistence helpers for resumable cellular-automaton experiments."""
-
+#salvarea si incarcarea starii experimetelor 
 from __future__ import annotations
 
 import hashlib
@@ -15,16 +15,16 @@ from cellab.model import Automaton
 
 
 @dataclass
-class History:
+class History:#colectare istoricului in memorie 
     """Per-generation summaries and, optionally, complete world snapshots."""
-
+#inregistreaza cadrele temporale ale simularii pe parcursulul derularii
     automaton: Automaton
     store_worlds: bool
     worlds: list[np.ndarray] = field(default_factory=list)
     summaries: list[dict[str, Any]] = field(default_factory=list)
 
-    def record(self, generation: int, world: np.ndarray) -> None:
-        expected_generation = len(self.summaries)
+    def record(self, generation: int, world: np.ndarray) -> None: #continuitatea temporala a datelor si a preveni stocarea cadrelor sarite sau inversate din greseala
+        expected_generation = len(self.summaries) #previne cadrele lipsa
         if generation != expected_generation:
             raise ValueError(
                 f"Expected generation {expected_generation}, got {generation}."
@@ -36,8 +36,10 @@ class History:
         )
 
 
-@dataclass
-class StoredExperiment:
+@dataclass #dto data transfer object 
+#inscrie toate componentele (automatul starea curenta  cea initiala generatorul rng , istoricul si configuratia )
+#intr un container unitar returnat catre aplicatie
+class StoredExperiment: 
     automaton: Automaton
     initial_world: np.ndarray
     world: np.ndarray
@@ -49,7 +51,7 @@ class StoredExperiment:
     summaries: list[dict[str, Any]]
     initialization: dict[str, Any]
 
-
+#calculeaza hash-ul si numărul de celule din fiecare stare.
 def summarize_world(
     world: np.ndarray,
     automaton: Automaton,
@@ -68,8 +70,8 @@ def summarize_world(
         },
     }
 
-
-def save_experiment(
+# scrie fisierele experimentului.
+def save_experiment( #scrie definitia automatului
     directory: str | Path,
     *,
     automaton: Automaton,
@@ -160,7 +162,7 @@ def save_experiment(
     ))
     _write_json(path / "config.json", config)
 
-
+#deschide fisierele ,valideaza ca datele nu au fost modificate si recunoaste starea din memorie
 def load_experiment(directory: str | Path) -> StoredExperiment:
     """Load a saved experiment and restore its NumPy random-generator state."""
     path = Path(directory)
@@ -322,7 +324,7 @@ def validate_world(world: np.ndarray, automaton: Automaton) -> None:
         raise ValueError("World contains a state index not declared by automaton.")
 
 
-def _write_json(path: Path, data: Any) -> None:
+def _write_json(path: Path, data: Any) -> None:#folosim fisiere temp
     temporary_path = path.with_suffix(path.suffix + ".tmp")
     with temporary_path.open("w", encoding="utf-8") as file:
         json.dump(data, file, indent=2, sort_keys=True)

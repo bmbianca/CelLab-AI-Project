@@ -1,0 +1,20 @@
+{
+  "completed_generations": 100,
+  "format_version": 2,
+  "generations": 100,
+  "initialization": {
+    "mode": "file",
+    "source": "C:\\Users\\user\\AppData\\Local\\Temp\\cellab-member3-1gm5y2yq\\world.npy"
+  },
+  "rng_state": {
+    "bit_generator": "PCG64",
+    "has_uint32": 0,
+    "state": {
+      "inc": 253583831573602660626028118101560951819,
+      "state": 6579034180008901317850770524250939525
+    },
+    "uinteger": 0
+  },
+  "seed": 2026,
+  "store_history": true
+}
