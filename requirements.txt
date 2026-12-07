@@ -3,3 +3,6 @@ scipy
 PyQt6
 pydantic>=2,<3
 pytest
+torch
+scikit-learn
+matplotlib

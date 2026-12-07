@@ -1,5 +1,5 @@
 """Command-line interface for running and inspecting experiments."""
-
+#reprezinta un entrypoint  din terminalul utilizatorului 
 from __future__ import annotations
 
 import argparse
@@ -25,7 +25,7 @@ from cellab.world import (
     to_text,
 )
 
-
+#se definiesc comenzile permise 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -45,14 +45,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error(str(error))
     return 0
 
-
+#genereaza pornirea de la 0 unei simulari
 def _run(args: argparse.Namespace) -> int:
-    automaton = _resolve_automaton(args.automaton_name, args.file)
-    seed = secrets.randbits(64) if args.seed is None else args.seed
+    automaton = _resolve_automaton(args.automaton_name, args.file)#identifica automatul 
+    seed = secrets.randbits(64) if args.seed is None else args.seed#stabileste seedul criptografic daca nu este furnizat
     if seed < 0:
         raise ValueError("seed must be a non-negative integer.")
     rng = np.random.default_rng(seed)
-    world, initialization = _initial_world(args, automaton, rng)
+    world, initialization = _initial_world(args, automaton, rng)#genereaza starea initiala si o valideaza
     validate_world(world, automaton)
     show_every = _show_interval(args.show)
     callback = _display_callback(automaton, show_every, args.animate)
@@ -80,7 +80,7 @@ def _run(args: argparse.Namespace) -> int:
     print(f"Experiment saved to: {Path(args.save)}")
     return 0
 
-
+#incarca un expermenet existent deja
 def _resume(args: argparse.Namespace) -> int:
     stored = load_experiment(args.experiment)
     show_every = _show_interval(args.show)
@@ -109,7 +109,7 @@ def _resume(args: argparse.Namespace) -> int:
     print(f"Experiment saved to: {Path(args.experiment)}")
     return 0
 
-
+#permite modificarea sau extinderea motorului de simulare 
 def _load_step() -> StepFunction:
     try:
         engine = importlib.import_module("cellab.engine")
@@ -148,15 +148,15 @@ def _initial_world(
     spec = automaton.default_world or {}
     mode = args.init
     if mode is None:
-        if args.world:
+        if args.world:#citire directa din fisier binar
             mode = "file" if Path(args.world).suffix.lower() == ".npy" else "text"
         else:
             mode = spec.get("init", "random")
-    elif mode == "default":
+    elif mode == "default":# folosirea configuratiei implicite recomandate de automat
         mode = spec.get("init", "random")
 
     shape = _parse_size(args.size) if args.size else _default_shape(spec)
-    if mode == "random":
+    if mode == "random":#generarea aleatoare pe baza starii
         density = (
             parse_density(args.density)
             if args.density is not None
@@ -167,7 +167,7 @@ def _initial_world(
             "size": list(shape),
             "density": density,
         }
-    if mode == "template":
+    if mode == "template":#incarcare modelelor predefnite
         template = args.template or spec.get("template")
         if not template:
             raise ValueError(
@@ -179,7 +179,7 @@ def _initial_world(
             "size": list(shape),
             "template": template,
         }
-    if mode == "text":
+    if mode == "text":#citire din fisier cu simboluri
         if not args.world:
             raise ValueError("Text initialization requires --world with a text file.")
         world = from_text(args.world, automaton)
@@ -356,7 +356,7 @@ def _first_repeated_hash(
         seen[digest] = int(summary["generation"])
     return None
 
-
+#construirea si configurarea structurii de interfata
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m cellab",
@@ -365,7 +365,7 @@ def _build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
 
     commands.add_parser("list", help="list automata in the library")
-
+#salveaza comannda
     show_parser = commands.add_parser("show", help="show an automaton and its rules")
     show_parser.add_argument("automaton", help="library name or automaton JSON file")
 
@@ -383,7 +383,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="load an automaton definition from JSON",
     )
     run_parser.add_argument(
-        "--size",
+        "--size",#dimensiunea grilei 
         help="initial world size HxW (or W for one row)",
     )
     run_parser.add_argument(
@@ -401,7 +401,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="text world file for --init text or NumPy .npy file for --init file",
     )
     run_parser.add_argument(
-        "--generations",
+        "--generations",#validarea stricta a generratiilor 
         type=_non_negative_integer,
         required=True,
         help="number of generations to run",
