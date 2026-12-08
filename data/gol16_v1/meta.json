@@ -1,0 +1,27 @@
+{
+  "automaton": "game_of_life",
+  "size": 16,
+  "K": 20,
+  "T_max": 1000,
+  "snapshots": 4,
+  "num_trajectories": 10000,
+  "skipped_trajectories": 0,
+  "num_samples": 39998,
+  "positive_ratio": 0.2767888394419721,
+  "split_counts": {
+    "train": 27998,
+    "val": 6000,
+    "test": 6000
+  },
+  "split_trajectory_counts": {
+    "train": 7000,
+    "val": 1500,
+    "test": 1500
+  },
+  "seed": 0,
+  "generation_time_s": 85.41248249998898,
+  "ms_per_trajectory": 8.541248249998898,
+  "python_version": "3.14.0",
+  "numpy_version": "2.5.4",
+  "date": "2026-12-08T17:53:32.830302+02:00"
+}
