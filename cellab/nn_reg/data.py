@@ -63,7 +63,7 @@ def load_split(
                     f"Duplicate sample_id {sample_id} in split {split!r}"
                 )
 
-            density = float(row["density"])
+            density = float(np.asarray(samples[sample_id], dtype=np.float32).mean())
             steps_left = int(row["steps_left"])
             if not np.isfinite(density):
                 raise ValueError(f"Non-finite density for sample_id {sample_id}")

@@ -71,6 +71,8 @@ def test_load_split_returns_images_log_targets_and_density(tmp_path):
     assert density.dtype == np.float32
     np.testing.assert_array_equal(x[:, 0], samples[:24])
     np.testing.assert_allclose(y[:8], np.log1p(np.arange(8)))
+    expected_density = samples[:24].astype(np.float32).mean(axis=(1, 2))
+    np.testing.assert_allclose(density, expected_density)
 
 
 # verifica raspunsurile loaderului pentru un split gresit sau fara exemple.

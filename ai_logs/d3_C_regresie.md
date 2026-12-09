@@ -33,8 +33,21 @@ artefactele necesare evaluării/raportării.
 - `python -m pytest -q tests/test_nn_reg.py`: 5 passed.
 - `python -m pytest -q`: 83 passed.
 - Am verificat și `--help` pentru ambele module CLI.
-- Testele folosesc un mini-set sintetic; datasetul real `data/gol16_v1/` nu există
-  în workspace, deci experimentele pe validare și testul final nu au fost rulate.
+- Mini-setul real contine 2.000 exemple, iar setul final contine 39.998 exemple.
+- Baseline-urile pe validarea mini-setului au obtinut MSE 1.3669, 1.1070 și
+  1.4663.
+- Cele trei configuratii finale au obtinut pe validare MSE 0.779021 la epoca 33,
+  0.788314 la epoca 33 și 0.829241 la epoca 11.
+- Modelul ales este `runs/reg_base/best.pt`.
+- Densitatea baseline-ului este calculata din imaginea curenta
+  (`float(samples[sample_id].mean())`) si nu din densitatea traiectoriei initiale.
+- Pe validare, modelul a obtinut MSE 0.7790, MAE 0.7099, R² 0.4552 și MAE real
+  41.3088 generatii.
+- Pe test, rulat o singura data, modelul a obtinut MSE 0.8087, MAE 0.7233,
+  R² 0.4437 și MAE real 43.5242 generatii.
+- Baseline 0 a obtinut pe test MSE 1.4538, baseline 1 MSE 1.2087, iar baseline 2
+  MSE 1.2139.
+- Rezultatele și graficele sunt salvate in `runs/reg_tes/`.
 
 Experimentele recomandate și comenzile pentru validare/test sunt documentate în
 `reports/sections/C_regresie.md`.

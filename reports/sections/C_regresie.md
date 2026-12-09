@@ -28,9 +28,9 @@ alege după MSE pe validare; setul de test nu se folosește pentru selecție.
 
 | Configurație | Epoca optimă | MSE validare |
 |---|---:|---:|
-| De completat din `runs/reg_base/history.csv` | — | — |
-| De completat din `runs/reg_low_lr/history.csv` | — | — |
-| De completat din `runs/reg_wide/history.csv` | — | — |
+| `reg_base`: 32 canale, lr 0,001, cu augmentare | 33 | 0,779021 |
+| `reg_low_lr`: 32 canale, lr 0,0003, cu augmentare | 33 | 0,788314 |
+| `reg_wide`: 64 canale, lr 0,001, fara augmentare | 11 | 0,829241 |
 
 Rulările de mai jos oferă trei configurații diferite. Completați epoca cu cel mai
 bun MSE pentru fiecare run:
@@ -50,9 +50,9 @@ baseline-urile identic din train și adaugă predicțiile CNN-ului.
 
 ## Rezultate finale pe test
 
-Rulați o singură dată comanda de mai jos după alegerea checkpoint-ului. Ea salvează
-metricile în `metrics.csv`, scatter-ul în `prediction_vs_truth.png` și curbele în
-`training_curves.png`.
+Comanda de mai jos a fost rulata o singura data dupa alegerea checkpoint-ului.
+Rezultatele sunt salvate in `runs/reg_tes/metrics.csv`, iar graficele sunt in
+`runs/reg_tes/prediction_vs_truth.png` și `runs/reg_tes/training_curves.png`.
 
 ```powershell
 python -m cellab.nn_reg.evaluate --data data/gol16_v1 --split test --checkpoint runs/reg_base/best.pt --out runs/reg_test
@@ -60,11 +60,12 @@ python -m cellab.nn_reg.evaluate --data data/gol16_v1 --split test --checkpoint 
 
 | Model | MSE | MAE | R² | MAE (generații) |
 |---|---:|---:|---:|---:|
-| Baseline 0 — media | — | — | — | — |
-| Baseline 1 — density | — | — | — | — |
-| Baseline 2 — Ridge pixeli | — | — | — | — |
-| CNN ales pe validare | — | — | — | — |
+| Baseline 0 — media | 1,4538 | 0,9537 | -0,0001 | 48,8663 |
+| Baseline 1 — density | 1,2087 | 0,8913 | 0,1685 | 48,0416 |
+| Baseline 2 — Ridge pixeli | 1,2139 | 0,8923 | 0,1649 | 48,1497 |
+| CNN ales pe validare | 0,8087 | 0,7233 | 0,4437 | 43,5242 |
 
-**Rezultatele experimentale sunt de completat după ce `data/gol16_v1/` este
-disponibil și comenzile au fost rulate.** Nu există în workspace datele reale
-necesare pentru a raporta scoruri sau a alege un model.
+Modelul final este `runs/reg_base/best.pt`. Celelalte configuratii au fost comparate
+doar pe validare, iar setul de test a fost evaluat o singura data dupa alegerea
+modelului. CNN-ul bate toate cele trei baseline-uri la MSE, MAE, R² și MAE în
+generații pe test.
