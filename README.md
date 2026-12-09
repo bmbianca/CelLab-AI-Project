@@ -134,19 +134,32 @@ python scripts/dataset_stats.py --data data/gol16_v1 --figures-dir reports/figur
 
 ### Experimentul de clasificare — `steps_left <= 20` (Persoana B)
 
-Antrenarea și evaluarea clasificatorului CNN și a baseline-urilor (`cellab.nn_cls`):
+Antrenarea configurațiilor pe validare și evaluarea finală pe test (`cellab.nn_cls`, conform [`reports/sections/B_clasificare.md`](reports/sections/B_clasificare.md)):
 
 ```powershell
 python -m cellab.nn_cls.train --data data/gol16_v1 --out runs/cls_base --seed 0 --channels 32 --lr 0.001 --augment
+python -m cellab.nn_cls.train --data data/gol16_v1 --out runs/cls_low_lr --seed 0 --channels 32 --lr 0.0003 --augment
+python -m cellab.nn_cls.train --data data/gol16_v1 --out runs/cls_wide --seed 0 --channels 64 --lr 0.001
+
 python -m cellab.nn_cls.evaluate --data data/gol16_v1 --split val --checkpoint runs/cls_base/best.pt --out runs/cls_base/validation
-python -m cellab.nn_cls.evaluate --data data/gol16_v1 --split test --checkpoint runs/cls_base/best.pt --out runs/cls_test
+python -m cellab.nn_cls.evaluate --data data/gol16_v1 --split val --checkpoint runs/cls_low_lr/best.pt --out runs/cls_low_lr/validation
+python -m cellab.nn_cls.evaluate --data data/gol16_v1 --split val --checkpoint runs/cls_wide/best.pt --out runs/cls_wide/validation
 ```
 
-> **TODO (Persoana B):** Actualizați/completați comenzile și hiperparametrii finali selectați pe validare după rularea tuturor configurațiilor de clasificare.
+Evaluarea finală pe setul de test (o singură dată, cu checkpoint-ul `runs/cls_low_lr/best.pt` ales pe validare):
+
+```powershell
+python -m cellab.nn_cls.evaluate --data data/gol16_v1 --split test --checkpoint runs/cls_low_lr/best.pt --out runs/cls_test
+```
+
+Rezultate selectate pe `data/gol16_v1/` (detalii și grafice în [`reports/D3_raport.md`](reports/D3_raport.md#3-clasificare), [`reports/sections/B_clasificare.md`](reports/sections/B_clasificare.md), [`reports/figures/cls_curves.png`](reports/figures/cls_curves.png) și [`reports/figures/cls_confusion.png`](reports/figures/cls_confusion.png)):
+
+- **Selecție pe validare (macro-F1):** `cls_low_lr` (`--channels 32 --lr 0.0003 --augment`, epoca `21`, oprit la `31`) a obținut **`macro-F1 = 0.7354`**, față de `cls_base` (`0.7278`, epoca `9`), `cls_wide` (`0.7286`, epoca `9`) și cel mai bun baseline pe validare (`0.6739`, regresie logistică pe pixeli).
+- **Evaluare pe test (`cls_low_lr`):** **`macro-F1 = 0.7231`**, **`F1 = 0.5779`**, **`Recall = 0.4952`**, **`Precision = 0.6939`**, **`Accuracy = 0.7992`** — depășind toate baseline-urile (`Baseline 0 — majoritară`: `0.4194`; `Baseline 1 — aleator stratificat`: `0.4966`; `Baseline 2 — densitate`: `0.6571`; `Baseline 3 — pixeli`: `0.6673`).
 
 ### Experimentul de regresie — `log(1 + steps_left)` (Persoana C)
 
-Antrenarea configurațiilor pe validare și evaluarea finală pe test (`cellab.nn_reg`, conform `reports/sections/C_regresie.md`):
+Antrenarea configurațiilor pe validare și evaluarea finală pe test (`cellab.nn_reg`, conform [`reports/sections/C_regresie.md`](reports/sections/C_regresie.md)):
 
 ```powershell
 python -m cellab.nn_reg.train --data data/gol16_v1 --out runs/reg_base --seed 0 --channels 32 --lr 0.001 --augment
@@ -158,11 +171,14 @@ python -m cellab.nn_reg.evaluate --data data/gol16_v1 --split val --checkpoint r
 python -m cellab.nn_reg.evaluate --data data/gol16_v1 --split val --checkpoint runs/reg_wide/best.pt --out runs/reg_wide/validation
 ```
 
-Evaluarea finală pe setul de test (o singură dată, cu checkpoint-ul ales pe validare):
+Evaluarea finală pe setul de test (o singură dată, cu checkpoint-ul `runs/reg_base/best.pt` ales pe validare):
 
 ```powershell
 python -m cellab.nn_reg.evaluate --data data/gol16_v1 --split test --checkpoint runs/reg_base/best.pt --out runs/reg_test
 ```
 
-> **TODO (Persoana C):** Înlocuiți `runs/reg_base/best.pt` în comanda de test cu checkpoint-ul câștigător pe MSE de validare după rularea completă pe `data/gol16_v1/`.
+Rezultate selectate pe `data/gol16_v1/` (detalii și grafice în [`reports/D3_raport.md`](reports/D3_raport.md#4-regresie), [`reports/sections/C_regresie.md`](reports/sections/C_regresie.md), [`reports/figures/reg_curves.png`](reports/figures/reg_curves.png) și [`reports/figures/reg_scatter.png`](reports/figures/reg_scatter.png)):
+
+- **Selecție pe validare (MSE):** `reg_base` (`--channels 32 --lr 0.001 --augment`, epoca `33`) a obținut **`MSE = 0.779021`** (`MAE = 0.7099`, `R² = 0.4552`, `MAE = 41.3088` generații), față de `reg_low_lr` (`0.788314`, epoca `33`) și `reg_wide` (`0.829241`, epoca `11`).
+- **Evaluare pe test (`reg_base`):** **`MSE = 0.8087`**, **`MAE = 0.7233`**, **`R² = 0.4437`**, **`MAE = 43.5242` generații** — depășind toate baseline-urile (`Baseline 0 — media`: `MSE = 1.4538`, `R² = -0.0001`; `Baseline 1 — densitate`: `MSE = 1.2087`, `R² = 0.1685`; `Baseline 2 — Ridge pixeli`: `MSE = 1.2139`, `R² = 0.1649`).
 

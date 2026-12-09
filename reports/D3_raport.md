@@ -171,16 +171,137 @@ un singur seed de antrenare per configurație.
 
 ## 4. Regresie
 
-> *Secțiune de completat în Ziua 7 cu rezultatele experimentale ale Persoanei C (`cellab.nn_reg`, vezi și [`sections/C_regresie.md`](sections/C_regresie.md)).*
+### Întrebarea și ținta
+
+Pornind de la o singură generație Game of Life 16×16 (toroidală), modelul estimează peste câte
+generații ajunge simularea într-o stare stabilă (Q2) sau într-un ciclu periodic (Q5). Ținta
+antrenată este transformată logaritmic: `y = log(1 + steps_left)`. Split-ul (`27.998` train,
+`6.000` val, `6.000` test) este realizat strict la nivel de `traj_id`, astfel încât exemplele
+provenite din aceeași traiectorie să nu ajungă în seturi diferite.
+
+### Model și protocol
+
+Modelul (`CNNRegressor`, `cellab.nn_reg`) este un CNN cu patru straturi convoluționale 3×3
+(`padding_mode="circular"`, pentru geometria toroidală), fiecare urmat de `BatchNorm2d` și `ReLU`
+(canale implicite `32, 64, 64, 64`). Pooling-ul mediu global și pooling-ul maxim global sunt
+concatenate, apoi urmează un strat liniar de `64` unități, `ReLU`, `Dropout(0.3)` și un neuron
+de regresie fără activare finală.
+
+Antrenarea folosește `MSELoss`, Adam (`weight_decay = 1e-4`), batch `128`, `seed = 0` și
+augmentare opțională prin rotații de 90° și translații circulare. Early stopping urmărește **MSE
+pe validare**, cu răbdare `10` epoci; checkpoint-ul cu cel mai bun MSE pe validare este salvat ca
+`best.pt`.
+
+Baseline-urile sunt: (0) media țintei din `train` (`DummyRegressor`), (1) regresie liniară pe
+densitatea de celule vii a generației curente (`mean(X[sample_id])`) și (2) regresie Ridge pe
+cei 256 de pixeli. Raportăm `MSE`, `MAE` și `R²` în spațiul logaritmic, precum și `MAE` în
+generații după transformarea inversă `exp(y) - 1`.
+
+### Experimente pe validare
+
+Modelul final a fost ales **exclusiv pe baza MSE de validare**; setul de test nu a fost folosit
+pentru selecție.
+
+| Configurație | lr | Canale | Augmentare | Epoca optimă | Val MSE |
+|---|---:|---:|:---:|---:|---:|
+| **`reg_base`** | **0.001** | **32** | **da** | **33** | **0.779021** |
+| `reg_low_lr` | 0.0003 | 32 | da | 33 | 0.788314 |
+| `reg_wide` | 0.001 | 64 | nu | 11 | 0.829241 |
+
+Configurația **`reg_base`** (`32` canale, `lr = 0.001`, cu augmentare) obține cel mai bun scor
+pe validare (`MSE = 0.779021` la epoca `33`, oprindu-se după `10` epoci fără îmbunătățire; pe
+validare a atins și `MAE = 0.7099`, `R² = 0.4552`, `MAE = 41.3088` generații). Reducerea ratei de învățare
+(`reg_low_lr`) obține un MSE foarte apropiat (`0.788314` la epoca `33`), în timp ce rețeaua mai
+largă fără augmentare (`reg_wide`, `64` canale) se oprește mai devreme (epoca optimă `11`) la un
+MSE vizibil mai slab (`0.829241`), confirmând utilitatea augmentărilor geometrice toroidale.
+
+![Curbele de antrenare pentru modelul final de regresie](figures/reg_curves.png)
+
+### Rezultate pe test (o singură rulare, `reg_base`)
+
+Evaluarea finală a fost rulată o singură dată pe setul de test (`6.000` de exemple din `1.500` de
+traiectorii nevăzute la antrenare) cu checkpoint-ul selectat pe validare (`runs/reg_base/best.pt`):
+
+| Model | MSE | MAE | R² | MAE (generații) |
+|---|---:|---:|---:|---:|
+| Baseline 0 — media | 1.4538 | 0.9537 | -0.0001 | 48.8663 |
+| Baseline 1 — regresie liniară pe densitate | 1.2087 | 0.8913 | 0.1685 | 48.0416 |
+| Baseline 2 — Ridge pe pixeli | 1.2139 | 0.8923 | 0.1649 | 48.1497 |
+| **CNN (`reg_base`)** | **0.8087** | **0.7233** | **0.4437** | **43.5242** |
+
+CNN-ul depășește toate cele trei baseline-uri la toate metricile evaluate: reduce `MSE` de la
+`1.2087` (cel mai bun baseline, pe densitate) la **`0.8087`**, scade `MAE` logaritmic de la
+`0.8913` la **`0.7233`**, crește **`R²`** de la `0.1685` la **`0.4437`** și reduce `MAE` în
+generații de la `48.0416` la **`43.5242`**. Performanța pe test (`MSE = 0.8087`, `R² = 0.4437`)
+este apropiată de cea obținută pe validare (`MSE = 0.7790`, `R² = 0.4552`), indicând o
+generalizare consistentă pe traiectorii noi.
+
+![Predicții vs. valori reale în generații pe setul de test](figures/reg_scatter.png)
+
+### Discuție
+
+Avantajul net față de modelele liniare pe densitate și pe pixeli (`R² = 0.4437` vs. `0.1685`)
+arată că filtrele convoluționale circulare extrag structuri spațiale locale relevante pentru durata
+rămasă până la atractor (configurații stabile, oscilatoare, zone active reziduale).
+
+Totuși, diagrama de dispersie în generații (`figures/reg_scatter.png`) arată că predicțiile
+modelului se concentrează în intervalul `~0–115` generații chiar și atunci când traiectoriile
+reale mai au `200–700` de pași până la stabilizare sau ciclu. Acest fenomen reflectă comprimarea
+spre valori medii produsă de optimizarea `MSE` în spațiul logaritmic `log(1 + steps_left)`
+(amplificată la reconversia `exp(y) - 1`), precum și dificultatea intrinsecă de a estima exact
+orizonturi lungi în Game of Life pornind de la o singură stare statică.
+
+**Limite:** o singură dimensiune a grilei (16×16 toroidală), un singur automat (`game_of_life`),
+antrenarea exclusivă pe ținta logaritmică cu `MSELoss` și un singur seed per configurație (vezi și
+secțiunea sursă [`sections/C_regresie.md`](sections/C_regresie.md)).
 
 ---
 
 ## 5. Concluzii și limite
 
-> *Secțiune de completat în Ziua 7 după integrarea rezultatelor de clasificare și regresie.*
+### Concluzii principale
+
+1. **Formularea pe snapshot-uri intermediare face problema predictibilă.** Spre deosebire de predicția din generația inițială aleatorie (`t = 0`), unde CNN-ul nu depășește baseline-urile liniare (`macro-F1 = 0.52`), cadrele prelevate pe parcursul evoluției conțin structuri locale emergente (blocuri stabile, oscilatoare, zone active în curs de disipare) din care modelul extrage semnal util atât pentru **Q2/Q5 clasificare** (`steps_left <= 20`), cât și pentru **regresie** (`log(1 + steps_left)`).
+2. **Arhitectura toroidală cu convoluții circulare depășește clar toate baseline-urile.** Pe cele `6.000` de eșantioane de test din `1.500` de traiectorii nevăzute (`data/gol16_v1/`):
+   - În **clasificare**, `cls_low_lr` obține **`macro-F1 = 0.7231`** (`Accuracy = 0.7992`, `F1 = 0.5779`, `Recall = 0.4952`), cu **`+5,6` puncte macro-F1** peste cel mai bun baseline (`0.6673`, regresie logistică pe pixeli) și `+6,6` puncte peste regresia logistică pe densitate (`0.6571`), în principal datorită creșterii recall-ului pe clasa pozitivă (`49,5%` vs. `35–38%`).
+   - În **regresie**, `reg_base` obține **`MSE = 0.8087`**, **`MAE = 0.7233`**, **`R² = 0.4437`** și **`MAE = 43.5242` generații**, depășind net cel mai bun baseline (`Baseline 1 — regresie liniară pe densitate`: `MSE = 1.2087`, `R² = 0.1685`, `MAE = 48.0416` generații).
+3. **Augmentările geometrice ale regulii Game of Life sunt mai eficiente decât mărirea capacității.** În ambele sarcini, configurațiile cu `32` de canale și augmentare prin rotații de 90° și translații circulare (`cls_low_lr`, `reg_base`) au obținut cel mai bun scor pe validare și au generalizat consistent pe test, în timp ce variantele mai largi fără augmentare (`cls_wide`, `reg_wide`, `64` canale) au oscilat mai mult sau s-au oprit prematur cu performanță mai slabă.
+4. **Protocol experimental curat și fără scurgeri de date.** Split-ul `70% / 15% / 15%` (`27.998 / 6.000 / 6.000`) a fost izolat strict la nivel de `traj_id`, baseline-urile pe densitate au fost corectate în ambele pachete pentru a folosi fracția de celule vii a cadrului curent (`mean(X[sample_id])`), selecția modelelor s-a făcut exclusiv pe `val`, iar split-ul `test` a fost evaluat o singură dată per sarcină.
+
+### Limite și direcții viitoare
+
+- **Domeniu restrâns:** Experimentele acoperă un singur automat (`game_of_life`), o singură dimensiune a grilei (`16×16` toroidală), densități inițiale în `[0.15, 0.50]` și un singur prag de clasificare (`K = 20`); extrapolarea la grile mai mari, frontiere fixe sau alte automate din bibliotecă (`brians_brain`, `forest_fire`) nu a fost testată.
+- **Un singur snapshot static:** Dintr-un singur cadru fără context temporal (de exemplu `2–4` generații consecutive), orientarea planoarelor și evoluția pe termen lung rămân parțial ambigue; aceasta explică atât falsurile negative din clasificare (`841` exemple cu prag fix `0,5`), cât și comprimarea predicțiilor de regresie spre `~0–115` generații pentru traiectorii reale care ajung la `200–700` de generații.
+- **Un singur seed de antrenare și funcție de pierdere fixă:** Configurațiile neurale au fost rulate cu un singur seed (`seed = 0`), fără estimarea varianței între rulări; calibrarea pragului de clasificare pe `val` și funcții de pierdere mai puțin sensibile la comprimarea cozilor mari în regresie rămân direcții deschise pentru lucrări viitoare.
 
 ---
 
 ## 6. Logurile AI
 
-> *Secțiune de completat în Ziua 7 cu sinteza și trimiterile către fișierele din [`../ai_logs/`](../ai_logs/).*
+Toate interacțiunile și deciziile de proiectare asistate de AI sunt documentate în [`../ai_logs/`](../ai_logs/).
+
+### Livrabilul 3 (Analiză, set de date, documentație și experimente ML)
+
+| Fișier | Rol / Autor | Rezumat |
+|---|---|---|
+| [`d3_A_analysis_log.md`](../ai_logs/d3_A_analysis_log.md) | Persoana A | Implementarea `cellab/analysis.py` (`first_repeat`, `when_stable` Q2, `enters_cycle` Q5) și a celor 19 teste din `tests/test_analysis.py`. |
+| [`d3_A_dataset_log.md`](../ai_logs/d3_A_dataset_log.md) | Persoana A | Implementarea generatorului determinist `cellab/dataset.py`, a CLI-ului `scripts/generate_dataset.py`, a suitei `tests/test_dataset.py` (7 teste) și a mini-setului `data/gol16_mini/`. |
+| [`d3_A_stats_log.md`](../ai_logs/d3_A_stats_log.md) | Persoana A | Scriptul `scripts/dataset_stats.py`, generarea graficelor exploratorii `data_*.png` (300 DPI) și benchmark-ul de scalabilitate (`timing_table.md`). |
+| [`d3_A_docs_log.md`](../ai_logs/d3_A_docs_log.md) | Persoana A | Documentația setului `data/gol16_v1/` în `data/README.md` și adăugarea secțiunii Deliverable 3 în `README.md`. |
+| [`d3_A_report_log.md`](../ai_logs/d3_A_report_log.md) | Persoana A | Redactarea secțiunilor 1 și 2 din `reports/D3_raport.md` pe baza statisticilor reale din `meta.json` și `timing_table.md`. |
+| [`d3_B_classification_log.md`](../ai_logs/d3_B_classification_log.md) | Persoana B | Implementarea pachetului `cellab/nn_cls/` (`data.py`, `model.py`, `baselines.py`, `train.py`, `evaluate.py`) și a testelor `tests/test_nn_cls.py` (5 teste). |
+| [`d3_B_experiments_log.md`](../ai_logs/d3_B_experiments_log.md) | Persoana B | Corectarea baseline-ului de densitate, rularea configurațiilor de clasificare pe `data/gol16_v1/`, evaluarea unică pe test (`cls_low_lr`), generarea figurilor și redactarea secțiunii 3. |
+| [`d3_C_regresie.md`](../ai_logs/d3_C_regresie.md) | Persoana C | Implementarea pachetului `cellab/nn_reg/` și a `tests/test_nn_reg.py` (5 teste), corectarea baseline-ului de densitate, experimentele pe `data/gol16_v1/`, evaluarea pe test (`reg_base`), figurile de regresie și `reports/sections/C_regresie.md`. |
+
+### Livrabilele 1 și 2 (Fundația arhitecturală și motorul de simulare)
+
+| Fișier | Componentă | Rezumat |
+|---|---|---|
+| [`model_prompt_log.md`](../ai_logs/model_prompt_log.md) | Modelul de date | Specificația Pydantic v2 (`Automaton`, `Rule`, `Condition`) din `cellab/model.py`, fără hardcodări de automate sau stări. |
+| [`library_initial_world.md`](../ai_logs/library_initial_world.md) | Bibliotecă & parser | Biblioteca JSON (`game_of_life`, `brians_brain`, `forest_fire`), `cellab/library.py`, `cellab/world.py` și verificarea parser-ului offline cu Ollama (`qwen2.5:7b`). |
+| [`2026-10-31_member3_experiment_storage_cli.md`](../ai_logs/2026-10-31_member3_experiment_storage_cli.md) | Experimente & CLI | Salvarea/reluarea reproductibilă a stării RNG (`cellab/experiment.py`, `cellab/storage.py`) și comenzile CLI din `cellab/cli.py`. |
+| [`engine_count_neighbors_log.md`](../ai_logs/engine_count_neighbors_log.md) | Motor (`count_neighbors`) | Numărarea vectorizată a vecinilor prin `scipy.signal.convolve2d` pentru Moore, Von Neumann și 1-D (`toroidal` / `fixed`). |
+| [`engine_step_log.md`](../ai_logs/engine_step_log.md) | Motor (`step`) | Evaluarea vectorizată a regulilor cu măști booleene și prioritate la prima regulă potrivită (`changed_mask`). |
+| [`engine_run_log.md`](../ai_logs/engine_run_log.md) | Motor (`run`) | Bucla reproductibilă de simulare cu `np.random.Generator` și callback `on_step`. |
+| [`engine_tests_log.md`](../ai_logs/engine_tests_log.md) | Teste motor | Suita de 29 de teste din `tests/test_engine.py` (oscilatori, still lifes, glidere, frontiere, reguli stochastice, 1-D). |
+| [`engine_benchmark_log.md`](../ai_logs/engine_benchmark_log.md) | Benchmark motor | Scriptul `benchmark.py` pe grilă `200×200`, `1.000` de generații (`~4,08 s`, `~245 gen/s`). |
