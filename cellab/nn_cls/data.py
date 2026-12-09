@@ -59,7 +59,7 @@ def load_split(
             label = int(row["label"])
             if label not in (0, 1):
                 raise ValueError(f"label must be 0 or 1 for sample_id {sample_id}")
-            density = float(row["density"])
+            density = float(samples[sample_id].mean())
             if not np.isfinite(density):
                 raise ValueError(f"Non-finite density for sample_id {sample_id}")
 
