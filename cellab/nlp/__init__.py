@@ -8,6 +8,7 @@ from cellab.nlp.base import (
     ParserHandler,
     ParserMode,
 )
+from cellab.nlp.chain import build_chain, parse_description
 
 __all__ = [
     "ParserMode",
@@ -16,4 +17,6 @@ __all__ = [
     "ParseResult",
     "NaturalLanguageParseError",
     "ParserHandler",
+    "build_chain",
+    "parse_description",
 ]
