@@ -67,6 +67,33 @@ py -3.12 -m cellab info runs\forest_fire
 Use `--animate` to redraw two-dimensional worlds in the terminal. One-row
 worlds are displayed one generation per line as a space-time diagram.
 
+### Deliverable 4: natural-language parsing
+
+<!-- partea c: comenzi cli, corpus nl, benchmark si documentatie livrabil 4 -->
+
+The CLI accepts an English description directly or from a UTF-8 text file:
+
+```powershell
+py -3.12 -m cellab parse "Each cell is dead or alive. A dead cell becomes alive if exactly 3 neighbors are alive."
+py -3.12 -m cellab parse --input description.txt --mode strict_nlp --out automaton.json --trace
+```
+
+The supported parser modes are `strict_nlp`, `hybrid`, and `llm_chain`.
+Competition mode uses `strict_nlp` and no network or offline-agent calls.
+
+An existing `run` command can parse and execute a description in one step:
+
+```powershell
+py -3.12 -m cellab run --describe "Each cell is off or on. A cell..." `
+  --mode strict_nlp --generations 100 --seed 42 --save runs\described --trace
+```
+
+Evaluate the NL corpus and dynamic equivalence:
+
+```powershell
+py -3.12 scripts\evaluate_nlp.py --corpus data\nl_corpus\corpus.json --mode strict_nlp --generations 10 --out reports\D4_nlp_benchmark.json
+```
+
 ## Saved experiment format
 
 Each saved experiment directory contains:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import json
 import secrets
 import sys
 import time
@@ -15,6 +16,7 @@ import numpy as np
 from cellab.experiment import StepCallback, StepFunction, resume_experiment, run_experiment
 from cellab.library import list_automata, load_automaton
 from cellab.model import Automaton, Condition, Rule, load_automaton_file
+from cellab.nlp.base import NLPTrace, AttemptRecord, ParseResult
 from cellab.storage import load_experiment, validate_world
 from cellab.world import (
     from_template,
@@ -25,8 +27,9 @@ from cellab.world import (
     to_text,
 )
 
-#se definiesc comenzile permise 
+# trateaza comanda cli primita si alege subcomanda corespunzatoare
 def main(argv: Sequence[str] | None = None) -> int:
+    """parseaza argumentele si executa comanda utilizatorului."""
     parser = _build_parser()
     args = parser.parse_args(argv)
 
@@ -35,6 +38,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _list_automata()
         if args.command == "show":
             return _show_automaton(args.automaton)
+        if args.command == "parse":
+            return _parse(args)
         if args.command == "info":
             return _show_experiment_info(args.experiment)
         if args.command == "run":
@@ -45,9 +50,22 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error(str(error))
     return 0
 
-#genereaza pornirea de la 0 unei simulari
+# genereaza pornirea unei simulari de la generatia zero
 def _run(args: argparse.Namespace) -> int:
-    automaton = _resolve_automaton(args.automaton_name, args.file)#identifica automatul 
+    """initializeaza automatul, lumea si experimentele, apoi rula simularii."""
+    parse_result: ParseResult | None = None
+    describe = getattr(args, "describe", None)
+    if describe:
+        if args.automaton_name or args.file:
+            raise ValueError("Choose either --describe or an automaton name/--file, not both.")
+        from cellab.nlp import parse_description
+
+        parse_result = parse_description(describe, getattr(args, "mode", "strict_nlp"))
+        automaton = parse_result.automaton
+        if getattr(args, "trace", False):
+            _print_parse_trace(parse_result)
+    else:
+        automaton = _resolve_automaton(args.automaton_name, args.file)#identifica automatul
     seed = secrets.randbits(64) if args.seed is None else args.seed#stabileste seedul criptografic daca nu este furnizat
     if seed < 0:
         raise ValueError("seed must be a non-negative integer.")
@@ -322,6 +340,78 @@ def _describe_condition(condition: Condition) -> str:
     )
 
 
+def _parse(args: argparse.Namespace) -> int:
+    """parsa descrierea din argument sau fisier si exporta jsonul validat."""
+    from cellab.nlp import parse_description
+
+    if args.description and args.input:
+        raise ValueError("Choose either a description argument or --input, not both.")
+    if args.input:
+        description = Path(args.input).read_text(encoding="utf-8")
+    else:
+        description = args.description
+    if not description or not description.strip():
+        raise ValueError("Provide a natural-language description or --input file.")
+
+    result = parse_description(description, args.mode)
+    rendered = json.dumps(
+        result.automaton.model_dump(by_alias=True, exclude_none=True),
+        indent=2,
+        ensure_ascii=False,
+    )
+    if args.out:
+        output = Path(args.out)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(rendered + "\n", encoding="utf-8")
+        print(f"Automaton written to: {output}")
+    else:
+        print(rendered)
+    if args.trace:
+        _print_parse_trace(result)
+    return 0
+
+
+def _print_parse_trace(result: ParseResult) -> int | None:
+    """afiseaza lizibil fazele nlp, sursa parserului si jurnalul chain."""
+    print(f"\nParser source: {result.source_handler}")
+    print(f"Elapsed: {result.elapsed_ms:.3f} ms")
+    trace = result.nlp_trace
+    if trace is not None:
+        print("NLP sentences:")
+        for sentence in trace.sentences:
+            print(f"  - {sentence}")
+        print("NLP tokens:")
+        for tokens in trace.tokens:
+            print(f"  - {' | '.join(tokens)}")
+        print("NLP lemmas:")
+        for lemma_row in trace.lemmas:
+            print(
+                "  - "
+                + " | ".join(
+                    f"{token}/{lemma}/{pos}"
+                    for token, lemma, pos in lemma_row
+                )
+            )
+        print("Extracted facts:")
+        for fact in trace.extracted_facts:
+            print(f"  - {fact}")
+    if result.attempts_log:
+        print("Attempt log:")
+        for attempt in result.attempts_log:
+            status = "success" if attempt.success else "failure"
+            wait = f", wait={attempt.wait_seconds:.3f}s" if attempt.wait_seconds else ""
+            error = f", error={attempt.error_message}" if attempt.error_message else ""
+            print(
+                f"  - {attempt.handler_name}: attempt {attempt.attempt}, "
+                f"{status}{wait}{error}"
+            )
+    if result.warnings:
+        print("Warnings:")
+        for warning in result.warnings:
+            print(f"  - {warning}")
+    return None
+
+
 def _show_experiment_info(directory: str) -> int:
     stored = load_experiment(directory)
     print(f"Automaton: {stored.automaton.name}")
@@ -369,6 +459,32 @@ def _build_parser() -> argparse.ArgumentParser:
     show_parser = commands.add_parser("show", help="show an automaton and its rules")
     show_parser.add_argument("automaton", help="library name or automaton JSON file")
 
+    parse_parser = commands.add_parser(
+        "parse",
+        help="parse a natural-language description into a JSON v2 automaton",
+    )
+    parse_parser.add_argument(
+        "description",
+        nargs="?",
+        help="English description of the cellular automaton",
+    )
+    parse_parser.add_argument(
+        "--input",
+        help="read the description from a UTF-8 text file",
+    )
+    parse_parser.add_argument(
+        "--mode",
+        choices=("strict_nlp", "hybrid", "llm_chain"),
+        default="strict_nlp",
+        help="parser chain mode",
+    )
+    parse_parser.add_argument("--out", help="write the validated JSON to this file")
+    parse_parser.add_argument(
+        "--trace",
+        action="store_true",
+        help="print NLP pipeline stages and parser attempt log",
+    )
+
     run_parser = commands.add_parser("run", help="start and save an experiment")
     run_parser.add_argument(
         "automaton_name",
@@ -381,6 +497,22 @@ def _build_parser() -> argparse.ArgumentParser:
         "--automaton",
         dest="file",
         help="load an automaton definition from JSON",
+    )
+    run_source.add_argument(
+        "--describe",
+        metavar="TEXT",
+        help="parse an English description and run the resulting automaton",
+    )
+    run_parser.add_argument(
+        "--mode",
+        choices=("strict_nlp", "hybrid", "llm_chain"),
+        default="strict_nlp",
+        help="parser chain mode used with --describe",
+    )
+    run_parser.add_argument(
+        "--trace",
+        action="store_true",
+        help="print NLP and parser attempt details before running",
     )
     run_parser.add_argument(
         "--size",#dimensiunea grilei 

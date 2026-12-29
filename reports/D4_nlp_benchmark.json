@@ -1,0 +1,194 @@
+{
+  "_comment": "rezultatele benchmarkului natural-language pentru livrabilul 4",
+  "results": [
+    {
+      "id": "gol-1",
+      "category": "library",
+      "valid": true,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": false,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "gol-2",
+      "category": "library",
+      "valid": true,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": false,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "brain-1",
+      "category": "library",
+      "valid": true,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": false,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "fire-1",
+      "category": "library",
+      "valid": true,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": false,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "rule30-1",
+      "category": "pdf_course",
+      "valid": true,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": false,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "traffic-1",
+      "category": "pdf_course",
+      "valid": true,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": false,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "cyclic-1",
+      "category": "pdf_course",
+      "valid": true,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": false,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "crystal-1",
+      "category": "pdf_course",
+      "valid": true,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": false,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "sir-1",
+      "category": "pdf_course",
+      "valid": true,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": false,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "invented-red-1",
+      "category": "invented",
+      "valid": true,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": false,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "invented-three-1",
+      "category": "invented",
+      "valid": true,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": false,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "invented-binary-1",
+      "category": "invented",
+      "valid": true,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": false,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "invented-four-1",
+      "category": "invented",
+      "valid": true,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": false,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "gol-para-1",
+      "category": "paraphrase",
+      "valid": true,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": false,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "brain-para-1",
+      "category": "paraphrase",
+      "valid": true,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": false,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "fire-para-1",
+      "category": "paraphrase",
+      "valid": true,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": false,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "invalid-threshold-1",
+      "category": "invalid",
+      "valid": false,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": true,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "invalid-probability-1",
+      "category": "invalid",
+      "valid": false,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": true,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "invalid-no-rules-1",
+      "category": "invalid",
+      "valid": false,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": true,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "invalid-contradiction-1",
+      "category": "invalid",
+      "valid": false,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": true,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    },
+    {
+      "id": "invalid-probability-2",
+      "category": "invalid",
+      "valid": false,
+      "json_valid": false,
+      "dynamic_match": false,
+      "passed": true,
+      "error": "rule parser unavailable: No module named 'cellab.nlp.rule_parser'"
+    }
+  ]
+}
